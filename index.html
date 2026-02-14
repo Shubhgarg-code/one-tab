@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>ONE-TAB</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<style>
+:root {
+  --c: #00ff00;
+  --glow: 0 0 10px var(--c), 0 0 20px var(--c), 0 0 40px var(--c);
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  background: #0b0b0b;
+  color: var(--c);
+  font-family: monospace;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#container {
+  width: 90%;
+  max-width: 900px;
+  padding: 30px;
+  border: 2px solid var(--c);
+  box-shadow: var(--glow);
+  animation: pulseGlow 2s infinite alternate;
+}
+@keyframes pulseGlow {
+  from { box-shadow: 0 0 10px var(--c); }
+  to   { box-shadow: 0 0 25px var(--c), 0 0 50px var(--c); }
+}
+#title {
+  font-size: 3rem;
+  letter-spacing: 8px;
+  text-shadow: 0 0 10px var(--c), 0 0 30px var(--c);
+  animation: flicker 3s infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+  60% { opacity: 1; }
+  70% { opacity: 0.9; }
+}
+
+#subtitle {
+  opacity: 0.7;
+  margin-bottom: 20px;
+}
+
+#commandInput {
+  width: 100%;
+  padding: 14px;
+  background: black;
+  border: 2px solid var(--c);
+  color: var(--c);
+  outline: none;
+  font-size: 1.1rem;
+  box-shadow: inset 0 0 10px var(--c), 0 0 15px var(--c);
+}
+
+#output {
+  margin-top: 20px;
+  border-left: 3px solid var(--c);
+  padding-left: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.line {
+  margin-bottom: 6px;
+  text-shadow: 0 0 6px var(--c);
+  animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(5px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.error { color: red; }
+
+/* THEMES */
+/* HACKER — aggressive neon green */
+body.theme-hacker {
+  --c: #00ff00;
+  --glow: 0 0 10px #00ff00, 0 0 30px #00ff00, 0 0 60px #00ff00;
+}
+
+/* STUDY — calm cyan / blue, low glow */
+body.theme-study {
+  --c: #5eead4;
+  --glow: 0 0 6px #5eead4;
+}
+
+/* CYBER — pink / purple cyberpunk */
+body.theme-cyber {
+  --c: #ff2df7;
+  --glow: 0 0 10px #ff2df7, 0 0 30px #7f00ff;
+}
+
+/* VOID — dead, minimal, no glow */
+body.theme-void {
+  --c: #888;
+  --glow: none;
+}
+/* ================= GLITCH ================= */
+
+.glitch {
+  position: relative;
+  animation: glitch-flicker 2.5s infinite;
+}
+
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: hidden;
+  opacity: 0.8;
+}
+
+.glitch::before {
+  color: #ff004c;
+  transform: translate(-2px, 0);
+  clip-path: inset(0 0 60% 0);
+}
+
+.glitch::after {
+  color: #00eaff;
+  transform: translate(2px, 0);
+  clip-path: inset(40% 0 0 0);
+}
+
+@keyframes glitch-flicker {
+  0% { transform: none; }
+  20% { transform: skew(-1deg); }
+  40% { transform: skew(1deg); }
+  60% { transform: translate(1px, -1px); }
+  80% { transform: translate(-1px, 1px); }
+  100% { transform: none; }
+}
+
+/* Disable glitch in study */
+body.theme-study .glitch {
+  animation: none;
+}
+body.theme-study .glitch::before,
+body.theme-study .glitch::after {
+  display: none;
+}
+/* ================= MATRIX RAIN ================= */
+
+#matrix {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+/* Only show in hacker & cyber */
+body.theme-hacker #matrix,
+body.theme-cyber #matrix {
+  opacity: 0.35;
+}
+
+/* Hide in study / void */
+body.theme-study #matrix,
+body.theme-void #matrix {
+  opacity: 0;
+}
+
+/* Container above matrix */
+#container {
+  position: relative;
+  z-index: 1;
+}
+
+</style>
+</head>
+
+<body class="theme-hacker">
+<canvas id="matrix"></canvas>
+<div id="container">
+  <div id="title" class="glitch" 
+  data-text="ONE-TAB">ONE-TAB</div>
+  <div id="subtitle">Command-driven terminal</div>
+
+  <input
+    id="commandInput"
+    type="text"
+    autofocus
+    autocomplete="off"
+    spellcheck="false"
+  />
+
+  <div id="output"></div>
+</div>
+
+<script>
+/* ================= CORE ================= */
+console.log("JS LOADED");
+
+const input = document.getElementById("commandInput");
+const output = document.getElementById("output");
+
+function print(text, err=false) {
+  const d = document.createElement("div");
+  d.className = "line" + (err ? " error" : "");
+  d.textContent = text;
+  output.appendChild(d);
+  output.scrollTop = output.scrollHeight;
+}
+
+/* ===== GLITCH HELPER FUNCTION ===== */
+function glitchPulse() {
+  if (
+    document.body.classList.contains("theme-hacker") ||
+    document.body.classList.contains("theme-cyber")
+  ) {
+    document.body.classList.add("glitching");
+    setTimeout(() => {
+      document.body.classList.remove("glitching");
+    }, 120);
+  }
+}
+
+function promptLine(cmd) {
+  const d = document.createElement("div");
+  d.className = "line";
+  d.textContent = "> " + cmd;
+  output.appendChild(d);
+}
+
+/* ================= COMMAND SYSTEM ================= */
+const COMMANDS = {};
+const register = (n,f)=>COMMANDS[n]=f;
+
+const ALIASES = {
+  cls: "clear",
+  ls: "help"
+};
+
+/* ================= COMMANDS ================= */
+register("help", () => {
+  print(Object.keys(COMMANDS).join(", "));
+});
+
+register("clear", () => {
+  output.innerHTML = "";
+});
+
+register("theme", args => {
+  const t = args[0];
+  if (!t) return print("theme <hacker|cyber|void>", true);
+  document.body.className = "theme-" + t;
+  localStorage.setItem("theme", t);
+  print("Theme set: " + t);
+});
+
+register("time", () => {
+  print(new Date().toLocaleString());
+});
+
+/* STOPWATCH */
+let swInt = null;
+let sw = 0;
+
+register("stopwatch", args => {
+  if (args[0] === "stop") {
+    clearInterval(swInt);
+    swInt = null;
+    return print("Stopwatch stopped");
+  }
+  sw = 0;
+  clearInterval(swInt);
+  swInt = setInterval(() => {
+    sw++;
+    print("⏱ " + sw + "s");
+  }, 1000);
+});
+
+/* TIMER */
+let tInt = null;
+
+register("timer", args => {
+  if (args[0] === "stop") {
+    clearInterval(tInt);
+    tInt = null;
+    return print("Timer stopped");
+  }
+  const min = parseInt(args[0]);
+  if (isNaN(min)) return print("timer <minutes>", true);
+  let sec = min * 60;
+  clearInterval(tInt);
+  tInt = setInterval(() => {
+    if (sec <= 0) {
+      clearInterval(tInt);
+      tInt = null;
+      print("⏰ Timer done");
+    } else {
+      print('⏳ ${Math.floor(sec/60)}m ${sec%60}s');
+      sec--;
+    }
+  }, 1000);
+});
+register("search", args => {
+  if (!args.length) {
+    return print("search <query>", true);
+  }
+
+  const query = args.join(" ");
+  const url = "https://www.google.com/search?q=" + encodeURIComponent(query);
+
+  window.open(url, "_blank");
+  print("Searching: " + query);
+});
+/* ================= NOTES ================= */
+
+function getNotes() {
+  return JSON.parse(localStorage.getItem("oneTabNotes") || "[]");
+}
+
+function saveNotes(notes) {
+  localStorage.setItem("oneTabNotes", JSON.stringify(notes));
+}
+
+register("note", args => {
+  if (!args.length) return print("note <text>", true);
+
+  if (args[0] === "clear") {
+    saveNotes([]);
+    return print("All notes cleared");
+  }
+
+  const notes = getNotes();
+  notes.push(args.join(" "));
+  saveNotes(notes);
+  print("Note saved");
+});
+
+register("notes", () => {
+  const notes = getNotes();
+  if (!notes.length) return print("No notes found");
+
+  notes.forEach((n, i) => print(`${i + 1}. ${n}`));
+});
+/* ================= SITE SHORTCUTS ================= */
+
+register("yt", args => {
+  if (!args.length) return print("yt <query>", true);
+  const q = encodeURIComponent(args.join(" "));
+  window.open("https://www.youtube.com/results?search_query=" + q, "_blank");
+  print("YouTube search: " + args.join(" "));
+});
+
+register("gh", args => {
+  if (!args.length) return print("gh <repo>", true);
+  const q = encodeURIComponent(args.join(" "));
+  window.open("https://github.com/search?q=" + q, "_blank");
+  print("GitHub search: " + args.join(" "));
+});
+
+register("rd", args => {
+  if (!args.length) return print("rd <query>", true);
+  const q = encodeURIComponent(args.join(" "));
+  window.open("https://www.reddit.com/search/?q=" + q, "_blank");
+  print("Reddit search: " + args.join(" "));
+});
+
+register("open", args => {
+  if (!args.length) return print("open <site>", true);
+  let site = args[0];
+  if (!site.startsWith("http")) site = "https://" + site;
+  window.open(site, "_blank");
+  print("Opening: " + site);
+});
+/* ================= EXPORT NOTES ================= */
+
+register("export", args => {
+  if (args[0] !== "notes") return print("export notes", true);
+
+  const notes = JSON.parse(localStorage.getItem("oneTabNotes") || "[]");
+  if (!notes.length) return print("No notes to export");
+
+  const content = notes.map((n, i) => `${i + 1}. ${n}`).join("\n");
+  const blob = new Blob([content], { type: "text/plain" });
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "one-tab-notes.txt";
+  a.click();
+
+  URL.revokeObjectURL(a.href);
+  print("Notes exported");
+});
+/* ================= THEME ================= */
+
+register("theme", args => {
+  const t = args[0];
+  if (!t) return print("theme <hacker|cyber|void|study>", true);
+
+  document.body.className = "theme-" + t;
+  localStorage.setItem("theme", t);
+  print("Theme set: " + t);
+});
+
+
+
+/* ================= INPUT ENGINE ================= */
+let history = [];
+let hIndex = -1;
+
+input.addEventListener("keydown", e => {
+
+  /* ENTER */
+  if (e.key === "Enter") {
+    glitchPulse();
+    e.preventDefault();
+    const cmd = input.value.trim();
+    if (!cmd) return;
+
+    input.value = "";
+    history.push(cmd);
+    hIndex = history.length;
+
+    promptLine(cmd);
+
+    let [base, ...args] = cmd.split(" ");
+    base = ALIASES[base] || base;
+
+    COMMANDS[base]
+      ? COMMANDS[base](args)
+      : print("Unknown command", true);
+  }
+
+  /* UP */
+  if (e.key === "ArrowUp") {
+    e.preventDefault();
+    if (hIndex > 0) {
+      hIndex--;
+      input.value = history[hIndex];
+    }
+  }
+
+  /* DOWN */
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    if (hIndex < history.length - 1) {
+      hIndex++;
+      input.value = history[hIndex];
+    } else {
+      hIndex = history.length;
+      input.value = "";
+    }
+  }
+
+  /* TAB */
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const cur = input.value.trim();
+    if (!cur) return;
+    const matches = Object.keys(COMMANDS)
+      .filter(c => c.startsWith(cur));
+    if (matches.length === 1) {
+      input.value = matches[0] + " ";
+    }
+  }
+});
+
+
+/* ================= STARTUP ================= */
+const savedTheme = localStorage.getItem("theme");
+if (savedTheme) document.body.className = "theme-" + savedTheme;
+
+print("ONE-TAB ready. Type help");
+
+/* ===== SAFE THEME RESTORE ===== */
+window.addEventListener("load", () => {
+  const savedTheme = localStorage.getItem("theme");
+  if (savedTheme) {
+    document.body.className = "theme-" + savedTheme;
+  }
+});
+/* ================= MATRIX RAIN ENGINE ================= */
+
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+function resizeMatrix() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeMatrix();
+window.addEventListener("resize", resizeMatrix);
+
+const letters = "アカサタナハマヤラワ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const fontSize = 16;
+let columns = Math.floor(canvas.width / fontSize);
+let drops = Array(columns).fill(1);
+
+function drawMatrix() {
+  ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#00ff00";
+  ctx.font = fontSize + "px monospace";
+
+  for (let i = 0; i < drops.length; i++) {
+    const text = letters[Math.floor(Math.random() * letters.length)];
+    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+      drops[i] = 0;
+    }
+    drops[i]++;
+  }
+}
+
+setInterval(drawMatrix, 50);
+</script>
+
+</body>
+</html>

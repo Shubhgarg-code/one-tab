@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ONE-TAB</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  height: 100vh;
+  background: #0b0b0b;
+  color: #eafff4;
+  font-family: monospace;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#container {
+  width: 90%;
+  max-width: 900px;
+  padding: 30px;
+  border: 2px solid #00ff00;
+}
+
+#title {
+  font-size: 3rem;
+  color: #00ff00;
+  letter-spacing: 8px;
+}
+
+#subtitle {
+  opacity: 0.7;
+  margin-bottom: 20px;
+}
+
+#commandInput {
+  width: 100%;
+  padding: 12px;
+  background: black;
+  border: 2px solid #00ff00;
+  color: #00ff00;
+  outline: none;
+  font-size: 1rem;
+}
+
+#output {
+  margin-top: 20px;
+  border-left: 3px solid #00ff00;
+  padding-left: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.line { margin-bottom: 8px; }
+.error { color: red; }
+
+/* THEMES */
+body.theme-hacker { --c:#00ff00; }
+body.theme-cyber  { --c:#ff2df7; }
+body.theme-void   { --c:#888; }
+
+body[class*="theme"] #title,
+body[class*="theme"] #commandInput,
+body[class*="theme"] #output {
+  border-color: var(--c);
+  color: var(--c);
+}
+</style>
+</head>
+
+<body class="theme-hacker">
+
+<div id="container">
+  <div id="title">ONE-TAB</div>
+  <div id="subtitle">Command-driven productivity OS</div>
+
+  <input id="commandInput" type="text" autofocus>
+
+  <div id="output"></div>
+</div>
+
+<script>
+/* ================= JS START ================= */
+console.log("JS LOADED");
+
+const input = document.getElementById("commandInput");
+const output = document.getElementById("output");
+
+function print(text, err=false) {
+  const d = document.createElement("div");
+  d.className = "line" + (err ? " error" : "");
+  d.textContent = text;
+  output.appendChild(d);
+}
+
+const COMMANDS = {};
+const register = (n,f)=>COMMANDS[n]=f;
+
+/* COMMANDS */
+register("help", () => {
+  print(Object.keys(COMMANDS).join(", "));
+});
+
+register("theme", args => {
+  const t = args[0];
+  if (!t) return print("theme <hacker|cyber|void>", true);
+  document.body.className = "theme-" + t;
+  print("Theme set: " + t);
+});
+
+/* INPUT HANDLER */
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    const cmd = input.value.trim();
+    if (!cmd) return;
+    input.value = "";
+
+    print("> " + cmd);
+
+    const [base, ...args] = cmd.split(" ");
+    COMMANDS[base]
+      ? COMMANDS[base](args)
+      : print("Unknown command", true);
+  }
+});
+/* ================= JS END ================= */
+</script>
+
+</body>
+</html>

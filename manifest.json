@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "ONE-TAB",
+  "version": "1.0.0",
+  "description": "Command-driven productivity OS on demand",
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "commands": {
+    "open-one-tab": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Open ONE-TAB"
+    }
+  },
+
+  "action": {
+    "default_title": "ONE-TAB"
+  },
+
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
